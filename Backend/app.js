@@ -16,7 +16,9 @@ connectToDb();
 
 app.use(cors({
     origin: "https://smart-cab-booking-system-frontend.onrender.com",
-    credentials: true
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
