@@ -52,25 +52,50 @@ module.exports.getDistanceTime = async (origin, destination) => {
     }
 }
 
+
 module.exports.getAutoCompleteSuggestions = async (input) => {
-    if (!input) {
-        throw new Error('query is required');
+    if (!input || input.trim().length < 3) {
+        return [];
     }
 
-    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(input)}&format=json&addressdetails=1&limit=5`;
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(input.trim())}&limit=5&lang=en`;
 
     try {
-        const response = await axios.get(url, { headers: NOMINATIM_HEADERS });
-        if (response.data) {
-            return response.data.map(place => place.display_name).filter(value => value);
-        } else {
-            throw new Error('Unable to fetch suggestions');
-        }
-    } catch (err) {
-        console.error(err);
-        throw err;
+        const response = await axios.get(url, {
+            headers: {
+                'User-Agent': 'cabaura-app (educational project)'
+            },
+            timeout: 10000
+        });
+
+        return (response.data.features || [])
+            .map(feature => {
+                const p = feature.properties;
+
+                return [
+                    p.name,
+                    p.street,
+                    p.district,
+                    p.city,
+                    p.state,
+                    p.postcode,
+                    p.country
+                ]
+                .filter((value, index, arr) =>
+                    value && arr.indexOf(value) === index
+                )
+                .join(', ');
+            })
+            .filter(Boolean);
+
+    } catch (error) {
+        console.error(
+            'Address suggestions error:',
+            error.response?.status || error.message
+        );
+        throw error;
     }
-}
+};
 
 module.exports.getCaptainsInTheRadius = async (ltd, lng, radius) => {
     const captains = await captainModel.find({
